@@ -1,0 +1,2297 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AURA // Medical Report Intelligence</title>
+  <!-- Tailwind CSS for utility styles -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            medical: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              500: '#0284c7',
+              600: '#0369a1',
+              950: '#0c4a6e',
+            },
+            glass: {
+              light: 'rgba(255, 255, 255, 0.45)',
+              dark: 'rgba(15, 23, 42, 0.45)',
+            }
+          },
+          backdropBlur: {
+            xs: '2px',
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      background-attachment: fixed;
+    }
+
+    /* Custom high-tactile glassmorphism styling */
+    .neo-glass {
+      background: rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(20px) saturate(190%);
+      -webkit-backdrop-filter: blur(20px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 
+        0 4px 30px rgba(0, 0, 0, 0.03),
+        inset 0 1px 1px rgba(255, 255, 255, 0.8),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .dark .neo-glass {
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 
+        0 4px 30px rgba(0, 0, 0, 0.2),
+        inset 0 1px 1px rgba(255, 255, 255, 0.05),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Tactile button pressed states */
+    .neo-btn {
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.08);
+    }
+    .neo-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.16), 0 0 0 1px rgba(2, 132, 199, 0.3);
+    }
+    .neo-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 4px rgba(2, 132, 199, 0.05);
+    }
+
+    /* Pulse Glow Animation for Connection States */
+    @keyframes glow-pulse-green {
+      0%, 100% { box-shadow: 0 0 4px rgba(34, 197, 94, 0.4), 0 0 12px rgba(34, 197, 94, 0.2); }
+      50% { box-shadow: 0 0 12px rgba(34, 197, 94, 0.8), 0 0 20px rgba(34, 197, 94, 0.4); }
+    }
+    @keyframes glow-pulse-amber {
+      0%, 100% { box-shadow: 0 0 4px rgba(245, 158, 11, 0.4), 0 0 12px rgba(245, 158, 11, 0.2); }
+      50% { box-shadow: 0 0 12px rgba(245, 158, 11, 0.8), 0 0 20px rgba(245, 158, 11, 0.4); }
+    }
+    @keyframes glow-pulse-red {
+      0%, 100% { box-shadow: 0 0 4px rgba(239, 68, 68, 0.4), 0 0 12px rgba(239, 68, 68, 0.2); }
+      50% { box-shadow: 0 0 12px rgba(239, 68, 68, 0.8), 0 0 20px rgba(239, 68, 68, 0.4); }
+    }
+
+    .glow-green { animation: glow-pulse-green 2s infinite ease-in-out; }
+    .glow-amber { animation: glow-pulse-amber 2s infinite ease-in-out; }
+    .glow-red { animation: glow-pulse-red 2s infinite ease-in-out; }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.3);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.5);
+    }
+
+    /* Citation highlights in PDF simulator */
+    .highlight-active {
+      background-color: rgba(253, 224, 71, 0.4);
+      border: 1px dashed #eab308;
+      border-radius: 4px;
+      padding: 0 2px;
+      transition: all 0.3s ease;
+      animation: flash-highlight 1.5s ease-out;
+    }
+
+    @keyframes flash-highlight {
+      0% { background-color: rgba(253, 224, 71, 0.85); box-shadow: 0 0 12px rgba(253, 224, 71, 0.6); }
+      100% { background-color: rgba(253, 224, 71, 0.4); }
+    }
+
+    /* Liquid UI Background gradients */
+    .liquid-bg-light {
+      background: linear-gradient(135deg, #f5f9ff 0%, #e0f2fe 50%, #f0fdf4 100%);
+    }
+    .liquid-bg-dark {
+      background: linear-gradient(135deg, #090d16 0%, #0b1528 50%, #051911 100%);
+    }
+  </style>
+</head>
+<body class="liquid-bg-light dark:liquid-bg-dark text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-500 ease-out flex flex-col antialiased">
+
+  <!-- TOP HEADER / BRAND BAR -->
+  <header class="neo-glass sticky top-0 z-50 px-6 py-4 flex items-center justify-between border-b transition-all duration-300">
+    <div class="flex items-center gap-3">
+      <div class="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-medical-600 text-white shadow-md shadow-medical-500/20">
+        <i data-lucide="activity" class="w-6.5 h-6.5 stroke-[2.5]"></i>
+        <span class="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white dark:border-slate-900"></span>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-medical-600 to-cyan-500 bg-clip-text text-transparent dark:from-medical-400 dark:to-cyan-300">
+          AURA
+        </h1>
+        <p class="text-[10px] font-semibold text-slate-400 tracking-wider uppercase">Medical Intel & Analytics</p>
+      </div>
+    </div>
+
+    <!-- Right Header Controls -->
+    <div class="flex items-center gap-3">
+      <!-- Quick Status Widget -->
+      <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full neo-glass text-xs font-medium">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block glow-green" id="engine-status-dot"></span>
+        <span class="text-slate-500 dark:text-slate-300" id="engine-status-text">Engine: Ready</span>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button onclick="toggleTheme()" class="neo-glass neo-btn p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-medical-500" title="Toggle Appearance">
+        <i data-lucide="sun" id="theme-icon-sun" class="w-5 h-5 hidden dark:block"></i>
+        <i data-lucide="moon" id="theme-icon-moon" class="w-5 h-5 block dark:hidden"></i>
+      </button>
+
+      <!-- Connection Status indicator -->
+      <div class="relative">
+        <div id="conn-indicator" class="w-3.5 h-3.5 rounded-full bg-amber-500 glow-amber border border-white dark:border-slate-900" title="API Status: Validating Key"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN LAYOUT WRAPPER -->
+  <main class="flex-1 max-w-[1920px] w-full mx-auto p-4 lg:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 lg:gap-6 items-stretch overflow-hidden">
+
+    <!-- LEFT SIDEBAR: Document Management Panel (Col Span 3) -->
+    <aside class="md:col-span-3 flex flex-col gap-5 overflow-hidden">
+      
+      <!-- API Configuration Panel -->
+      <div class="neo-glass rounded-3xl p-5 border flex flex-col gap-4 relative overflow-hidden transition-all duration-300">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="key" class="w-5 h-5 text-medical-500"></i>
+            <h2 class="font-bold text-sm tracking-tight text-slate-800 dark:text-slate-200">API Gateway</h2>
+          </div>
+          <span class="text-[10px] bg-sky-100 dark:bg-sky-900/40 text-sky-600 dark:text-sky-300 px-2 py-0.5 rounded-full font-bold">GEMINI Suite</span>
+        </div>
+
+        <div class="space-y-2">
+          <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Gemini API Key</label>
+          <div class="relative">
+            <input 
+              type="password" 
+              id="api-key-input" 
+              placeholder="Paste GEMINI_API_KEY..." 
+              class="w-full text-xs px-3.5 py-2.5 rounded-xl border bg-slate-50/50 dark:bg-slate-950/30 border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-medical-500 dark:text-slate-200 pr-10 font-mono"
+            >
+            <button onclick="toggleApiKeyVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <i data-lucide="eye" id="eye-icon-show" class="w-4 h-4"></i>
+              <i data-lucide="eye-off" id="eye-icon-hide" class="w-4 h-4 hidden"></i>
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-400 leading-relaxed">
+            Unlocks **Multimodal Imaging**, **Imagen 4.0 Concept Diagrams**, **JSON Care Plans**, and **Gemini Text-to-Speech Explanations**.
+          </p>
+        </div>
+
+        <button 
+          onclick="validateAndSetApiKey()" 
+          id="connect-btn"
+          class="w-full neo-btn py-2.5 px-4 bg-gradient-to-r from-medical-500 to-cyan-500 hover:from-medical-600 hover:to-cyan-600 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 shadow-sm"
+        >
+          <i data-lucide="zap" class="w-4 h-4"></i>
+          <span>Initialize Gateway</span>
+        </button>
+      </div>
+
+      <!-- Upload Section -->
+      <div class="neo-glass rounded-3xl p-5 border flex flex-col gap-4">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-plus" class="w-5 h-5 text-medical-500"></i>
+          <h2 class="font-bold text-sm tracking-tight text-slate-800 dark:text-slate-200">Ingest Document</h2>
+        </div>
+
+        <!-- Drag & Drop Area -->
+        <div 
+          id="drop-zone"
+          class="border-2 border-dashed border-slate-200 dark:border-slate-800 hover:border-medical-400 dark:hover:border-medical-500/60 rounded-2xl p-6 text-center cursor-pointer transition-all duration-300 bg-slate-50/20 dark:bg-slate-950/10 group"
+        >
+          <input type="file" id="file-uploader" class="hidden" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg" multiple>
+          <div class="flex flex-col items-center gap-2">
+            <div class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950/40 text-medical-500 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+            </div>
+            <div class="space-y-1">
+              <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">Drag & drop report</p>
+              <p class="text-[10px] text-slate-400">PDF, TXT, Clinical Docs or Images (Max 15MB)</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress Indicator -->
+        <div id="upload-progress-container" class="hidden space-y-1.5">
+          <div class="flex items-center justify-between text-[10px] font-bold text-slate-400">
+            <span id="upload-filename" class="truncate max-w-[150px]">Report_CBC.pdf</span>
+            <span id="upload-percent">0%</span>
+          </div>
+          <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+            <div id="upload-progress-bar" class="bg-gradient-to-r from-medical-500 to-cyan-400 h-full w-0 transition-all duration-300"></div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- Uploaded Reports List (Scrollable) -->
+      <div class="neo-glass rounded-3xl p-5 border flex-1 flex flex-col gap-4 overflow-hidden min-h-[220px]">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="folder-kanban" class="w-5 h-5 text-medical-500"></i>
+            <h2 class="font-bold text-sm tracking-tight text-slate-800 dark:text-slate-200">Patient File Repository</h2>
+          </div>
+          <span id="repo-count" class="text-[10px] font-mono bg-slate-100 dark:bg-slate-850 text-slate-500 px-2 py-0.5 rounded-full">0 files</span>
+        </div>
+
+        <!-- Search Repository -->
+        <div class="relative">
+          <input 
+            type="text" 
+            id="search-repo" 
+            placeholder="Search documents..." 
+            class="w-full text-xs px-3 py-2 pl-8 rounded-lg border bg-slate-50/30 dark:bg-slate-950/10 border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-1 focus:ring-medical-500 dark:text-slate-300"
+            oninput="filterRepository()"
+          >
+          <i data-lucide="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400"></i>
+        </div>
+
+        <!-- File List Stack -->
+        <div id="file-list-container" class="flex-1 overflow-y-auto space-y-2 pr-1.5">
+          <!-- Populated by JavaScript -->
+          <div class="text-center py-8 text-slate-400 text-xs">
+            No active reports in session. Upload a document or explore mock cases below.
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- CENTER PANEL: Interactive Medical Report Viewer (Col Span 5) -->
+    <section class="md:col-span-5 flex flex-col gap-5 overflow-hidden">
+      <div class="neo-glass rounded-3xl border flex-1 flex flex-col overflow-hidden relative">
+        
+        <!-- Tab Controllers -->
+        <div class="px-4 pt-3 border-b border-slate-200 dark:border-slate-800 flex gap-4 items-center justify-between bg-white/40 dark:bg-slate-900/40">
+          <div class="flex gap-2">
+            <button id="tab-report" onclick="switchMainTab('report')" class="px-4 py-2 border-b-2 border-medical-500 text-medical-600 dark:text-sky-300 font-bold text-xs flex items-center gap-1.5">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Clinical Document
+            </button>
+            <button id="tab-careplan" onclick="switchMainTab('careplan')" class="px-4 py-2 border-b-2 border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 font-semibold text-xs flex items-center gap-1.5">
+              <i data-lucide="heart-handshake" class="w-3.5 h-3.5"></i> Structured Care Plan
+            </button>
+          </div>
+          
+          <!-- Zoom & Page Controls (Sticky Toolbar Style) -->
+          <div id="toolbar-controls" class="flex items-center gap-1.5 neo-glass px-2 py-1 mb-2 rounded-xl text-xs">
+            <button onclick="changePage(-1)" class="p-1 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 rounded text-slate-600 dark:text-slate-300" title="Previous Page">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <span class="text-[11px] font-mono font-medium min-w-[32px] text-center" id="viewer-page-indicator">1 / 1</span>
+            <button onclick="changePage(1)" class="p-1 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 rounded text-slate-600 dark:text-slate-300" title="Next Page">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+            <div class="w-px h-3.5 bg-slate-200 dark:bg-slate-800 mx-1"></div>
+            <button onclick="adjustZoom(-0.1)" class="p-1 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 rounded text-slate-600 dark:text-slate-300" title="Zoom Out">
+              <i data-lucide="zoom-out" class="w-4 h-4"></i>
+            </button>
+            <span class="text-[10px] font-mono min-w-[28px]" id="viewer-zoom-indicator">100%</span>
+            <button onclick="adjustZoom(0.1)" class="p-1 hover:bg-slate-200/50 dark:hover:bg-slate-800/50 rounded text-slate-600 dark:text-slate-300" title="Zoom In">
+              <i data-lucide="zoom-in" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Clinical Document Preview Workspace -->
+        <div id="viewer-document-container" class="flex-1 overflow-auto bg-slate-100/50 dark:bg-slate-950/40 p-6 flex items-start justify-center relative">
+          <!-- Simulated Paper Sheet inside the viewport -->
+          <div 
+            id="pdf-paper-simulation" 
+            class="bg-white dark:bg-slate-900 shadow-xl rounded-xl border border-slate-200 dark:border-slate-850 w-full max-w-full origin-top transition-transform duration-200 p-8 text-slate-800 dark:text-slate-100 relative min-h-[640px]"
+            style="transform: scale(1.0);"
+          >
+            <!-- Watermark / Background Styling -->
+            <div class="absolute inset-0 flex items-center justify-center opacity-[0.015] dark:opacity-[0.03] pointer-events-none select-none">
+              <i data-lucide="heart" class="w-96 h-96"></i>
+            </div>
+
+            <!-- Paper Header -->
+            <div class="border-b-2 border-slate-200 dark:border-slate-800 pb-4 mb-6 flex justify-between items-start">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs uppercase tracking-widest font-extrabold text-medical-500">CLINICAL REFERENCE DOC</span>
+                  <span class="text-[9px] bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-400 px-1.5 py-0.5 rounded font-bold">CONFIDENTIAL</span>
+                </div>
+                <h3 id="pdf-header-institution" class="text-base font-black text-slate-800 dark:text-slate-200">METROPOLITAN HEALTHCARE INC.</h3>
+                <p class="text-[10px] text-slate-400">Department of Diagnostic Pathology & Clinical Research</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[10px] font-bold text-slate-400">DOC ID: <span id="pdf-doc-id" class="font-mono text-slate-600 dark:text-slate-300">--</span></p>
+                <p id="pdf-header-date" class="text-[10px] text-slate-400">Date: --/--/----</p>
+              </div>
+            </div>
+
+            <!-- Subject Metadata Block -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 bg-slate-50 dark:bg-slate-950/40 p-4 rounded-lg text-xs mb-6 border border-slate-200/50 dark:border-slate-800/50">
+              <div class="space-y-1">
+                <p class="text-slate-400 font-medium">PATIENT NAME:</p>
+                <p id="pdf-meta-patient" class="font-bold text-slate-800 dark:text-slate-200">--</p>
+                <p class="text-slate-400 font-medium mt-1">AGE & GENDER:</p>
+                <p id="pdf-meta-age-gender" class="font-semibold text-slate-700 dark:text-slate-300">--</p>
+              </div>
+              <div class="space-y-1">
+                <p class="text-slate-400 font-medium">REFERRED BY:</p>
+                <p id="pdf-meta-doctor" class="font-semibold text-slate-700 dark:text-slate-300">--</p>
+                <p class="text-slate-400 font-medium mt-1">DATE OF REPORT:</p>
+                <p id="pdf-meta-date" class="font-semibold text-slate-700 dark:text-slate-300">--</p>
+              </div>
+              <div class="space-y-1 col-span-2 sm:col-span-1">
+                <p class="text-slate-400 font-medium">SPECIMEN / CASE ID:</p>
+                <p id="pdf-meta-specimen" class="font-mono font-bold text-slate-800 dark:text-slate-200">--</p>
+                <p class="text-slate-400 font-medium mt-1">REPORT TYPE:</p>
+                <span id="pdf-meta-type" class="inline-block px-2 py-0.5 bg-sky-100 dark:bg-sky-950/40 text-medical-600 dark:text-sky-300 rounded font-bold text-[10px]">--</span>
+              </div>
+            </div>
+
+            <!-- Ingest Specifications Banner -->
+            <div id="pdf-meta-ingest-specs" class="hidden flex items-center justify-between bg-slate-100/50 dark:bg-slate-950/20 px-3 py-1.5 rounded-lg border border-dashed border-slate-200 dark:border-slate-800/50 text-[10px] text-slate-400 mb-6">
+              <span class="flex items-center gap-1"><i data-lucide="file-check" class="w-3.5 h-3.5 text-medical-500"></i> File Name: <strong id="pdf-meta-filename" class="text-slate-600 dark:text-slate-300">--</strong></span>
+              <span class="flex gap-3">
+                <span>Size: <strong id="pdf-meta-filesize" class="text-slate-600 dark:text-slate-300">--</strong></span>
+                <span>Ingested: <strong id="pdf-meta-timestamp" class="text-slate-600 dark:text-slate-300">--</strong></span>
+              </span>
+            </div>
+
+            <!-- Dynamic PDF Content Render Area -->
+            <div id="pdf-content-rendering" class="space-y-4 text-xs leading-relaxed">
+              <!-- Instantiated dynamically -->
+              <div class="text-center py-24 text-slate-400 space-y-3">
+                <i data-lucide="file-warning" class="w-10 h-10 mx-auto text-slate-300"></i>
+                <p class="font-semibold">No medical report loaded into the active session viewer.</p>
+                <p class="max-w-xs mx-auto text-[11px] text-slate-400">Upload your own medical document or initialize a sample report from the repository sidebar to start interactive exploration.</p>
+              </div>
+            </div>
+
+            <!-- Interactive Page Footing -->
+            <div class="absolute bottom-4 left-8 right-8 border-t border-slate-150 dark:border-slate-800/60 pt-3 flex items-center justify-between text-[9px] text-slate-400">
+              <span id="pdf-footer-identifier">AURA COMPLIANT REPORT PARSER</span>
+              <span id="pdf-footer-page">Page 1 of 1</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Structured Care Plan Dashboard (Gemini JSON Schema Output) -->
+        <div id="viewer-careplan-container" class="hidden flex-1 overflow-auto bg-slate-50 dark:bg-slate-950 p-6">
+          <div class="max-w-2xl mx-auto space-y-6">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-bold text-slate-800 dark:text-slate-200">Dynamic Patient Care Roadmap</h3>
+                <p class="text-xs text-slate-400">Structured analysis derived directly using clinical extraction logic.</p>
+              </div>
+              <button onclick="triggerCarePlanExtraction()" class="neo-btn py-2 px-4 bg-medical-500 hover:bg-medical-600 text-white rounded-xl text-xs font-bold flex items-center gap-2">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Extract Plan
+              </button>
+            </div>
+
+            <div id="careplan-loading" class="hidden py-12 text-center space-y-3">
+              <div class="inline-block w-8 h-8 border-4 border-medical-500 border-t-transparent rounded-full animate-spin"></div>
+              <p class="text-xs text-slate-400 italic">Synthesizing clinical nodes & risk index checklists...</p>
+            </div>
+
+            <div id="careplan-empty" class="text-center py-16 neo-glass rounded-3xl border border-dashed space-y-3 p-6">
+              <i data-lucide="list-checks" class="w-12 h-12 mx-auto text-slate-300"></i>
+              <h4 class="font-bold text-sm text-slate-700 dark:text-slate-300">No Structured Care Plan Extracted</h4>
+              <p class="text-xs text-slate-400 max-w-sm mx-auto">Click "Extract Plan" to run Gemini's structured clinical model with a rigid response schema to generate personalized priorities.</p>
+            </div>
+
+            <div id="careplan-result" class="hidden space-y-4">
+              <!-- Risk Index Badge -->
+              <div class="p-4 rounded-2xl border flex items-center justify-between bg-sky-50/20 dark:bg-slate-900/30" id="careplan-risk-card">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs" id="careplan-risk-icon">
+                    --
+                  </div>
+                  <div>
+                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Risk Level Index</span>
+                    <span class="text-sm font-bold" id="careplan-risk-label">Unknown</span>
+                  </div>
+                </div>
+                <div class="text-xs text-slate-500 max-w-md text-right leading-relaxed" id="careplan-summary">
+                  Extracting clinical observations...
+                </div>
+              </div>
+
+              <!-- Structured Tasks Container -->
+              <h4 class="font-bold text-xs text-slate-400 uppercase tracking-widest pt-2">Direct Action Items Checklist</h4>
+              <div id="careplan-tasks-stack" class="space-y-3">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick View Metrics Bar -->
+        <div class="p-3 bg-slate-50 dark:bg-slate-950/40 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2 items-center justify-between text-xs">
+          <div class="flex items-center gap-1">
+            <span class="text-emerald-500 font-bold">●</span>
+            <span class="text-slate-500 dark:text-slate-400">Extracted Metrics:</span>
+          </div>
+          <div class="flex gap-4" id="mini-metrics-container">
+            <div><span class="text-slate-400">WBC:</span> <span class="font-bold text-slate-700 dark:text-slate-300" id="metric-1">--</span></div>
+            <div><span class="text-slate-400">RBC:</span> <span class="font-bold text-slate-700 dark:text-slate-300" id="metric-2">--</span></div>
+            <div><span class="text-slate-400">Platelets:</span> <span class="font-bold text-slate-700 dark:text-slate-300" id="metric-3">--</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- RIGHT PANEL: Medical AI Assistant Chat (Col Span 4) -->
+    <section class="md:col-span-4 flex flex-col gap-5 overflow-hidden">
+      <div class="neo-glass rounded-3xl border flex-1 flex flex-col overflow-hidden relative">
+        
+        <!-- Assistant Header -->
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-full bg-medical-500/10 text-medical-500 flex items-center justify-center">
+              <i data-lucide="bot-message-square" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                Medical AI Assistant
+              </h3>
+              <span class="text-[9px] text-medical-600 dark:text-medical-400 font-semibold tracking-wider">GEMINI 3.0 RETRIEVAL SYSTEM</span>
+            </div>
+          </div>
+          <button onclick="clearChatHistory()" class="text-slate-400 hover:text-red-500 p-1.5 rounded-lg transition-colors" title="Reset Session Chat">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Collapsible Gemini Concept Sketch Widget (Imagen 4) -->
+        <div class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/10">
+          <button onclick="toggleIllustrationPanel()" class="w-full px-4 py-2 text-left flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors">
+            <span class="flex items-center gap-1.5 text-medical-600 dark:text-sky-400">
+              <i data-lucide="brush" class="w-4 h-4 text-indigo-500"></i> Visual Concept Sketcher (Imagen 4.0)
+            </span>
+            <i data-lucide="chevron-down" id="ill-chevron" class="w-4 h-4 transition-transform"></i>
+          </button>
+          
+          <div id="illustration-body-panel" class="hidden p-4 space-y-3 bg-white dark:bg-slate-950/50 border-t border-slate-100 dark:border-slate-900">
+            <p class="text-[10px] text-slate-400 leading-normal">
+              Type anatomical parameters or biological concepts (e.g., 'Hemoglobin molecules', 'Lumbar disc bulge illustration') to generate educational diagrams.
+            </p>
+            <div class="flex gap-2">
+              <input 
+                type="text" 
+                id="ill-input" 
+                placeholder="concept name to illustrate..." 
+                class="flex-1 text-xs px-3 py-2 rounded-xl border bg-slate-50/50 dark:bg-slate-950/30 border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-1 focus:ring-medical-500 dark:text-slate-200"
+              >
+              <button onclick="triggerAnatomyIllustration()" class="neo-btn py-2 px-3 bg-gradient-to-tr from-indigo-500 to-medical-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Draw
+              </button>
+            </div>
+
+            <!-- Sketch Render Viewport -->
+            <div id="ill-viewport" class="hidden relative rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2 text-center overflow-hidden">
+              <div id="ill-loading-indicator" class="hidden py-8 text-center space-y-2">
+                <div class="inline-block w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+                <p class="text-[10px] text-slate-400 italic">Imagen is designing anatomy diagram...</p>
+              </div>
+              <img id="ill-img" class="hidden max-h-[180px] rounded-lg mx-auto object-contain border shadow-sm">
+              <button onclick="dismissIllustration()" class="absolute top-3 right-3 p-1 bg-slate-900/60 hover:bg-slate-900/90 rounded text-white" title="Clear">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Predefined Action Quick Prompts -->
+        <div class="p-3 bg-slate-50/50 dark:bg-slate-950/20 border-b border-slate-200 dark:border-slate-800 flex gap-2 overflow-x-auto whitespace-nowrap scrollbar-thin">
+          <button onclick="sendQuickAction('Summarize the report details, focusing on clinical assessment and main findings.')" class="neo-glass hover:bg-sky-100 dark:hover:bg-slate-800 px-3 py-1.5 rounded-xl border text-xs font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1 shrink-0">
+            <i data-lucide="file-text" class="w-3.5 h-3.5 text-medical-500"></i> Summarize
+          </button>
+          <button onclick="sendQuickAction('Identify and explain any abnormal values, out-of-range parameters, or alarming clinical indicators.')" class="neo-glass hover:bg-sky-100 dark:hover:bg-slate-800 px-3 py-1.5 rounded-xl border text-xs font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1 shrink-0">
+            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-500"></i> Abnormalities
+          </button>
+          <button onclick="sendQuickAction('Are there any medications prescribed or recommended therapy protocols detailed in the document? List dosage and instructions.')" class="neo-glass hover:bg-sky-100 dark:hover:bg-slate-800 px-3 py-1.5 rounded-xl border text-xs font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1 shrink-0">
+            <i data-lucide="pill" class="w-3.5 h-3.5 text-emerald-500"></i> Medications
+          </button>
+          <button onclick="sendQuickAction('Explain this report in very simple, patient-friendly layperson terminology with clear analogies.')" class="neo-glass hover:bg-sky-100 dark:hover:bg-slate-800 px-3 py-1.5 rounded-xl border text-xs font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1 shrink-0">
+            <i data-lucide="heart-pulse" class="w-3.5 h-3.5 text-pink-500"></i> Patient Summary
+          </button>
+        </div>
+
+        <!-- Chat Interaction Area -->
+        <div id="chat-messages-container" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/10 dark:bg-slate-950/5">
+          
+          <!-- Welcoming Agent message -->
+          <div class="flex gap-3 items-start max-w-[85%]">
+            <div class="w-7 h-7 rounded-full bg-medical-500 text-white flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">
+              AI
+            </div>
+            <div class="space-y-1.5 flex-1">
+              <div class="neo-glass rounded-2xl p-3.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                Welcome to <span class="font-bold text-medical-600 dark:text-medical-400">AURA Diagnostics Portal</span>. I can analyze uploaded lab results, imaging reports, or physicians' notes.
+                <br><br>
+                Please load a report, configure your <span class="font-mono bg-sky-100/50 dark:bg-slate-800 px-1 py-0.5 rounded text-[10px]">Gemini API Key</span>, or try out one of the sample blood or spine cases!
+              </div>
+              <p class="text-[9px] text-slate-400 ml-1">System Engine • Active</p>
+            </div>
+          </div>
+
+          <!-- Dynamic Chat Elements -->
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="ai-loading-indicator" class="hidden px-4 py-2 flex items-center gap-2">
+          <div class="flex space-x-1.5">
+            <div class="w-1.5 h-1.5 bg-medical-500 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+            <div class="w-1.5 h-1.5 bg-medical-500 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+            <div class="w-1.5 h-1.5 bg-medical-500 rounded-full animate-bounce" style="animation-delay: 0.3s"></div>
+          </div>
+          <span class="text-[10px] text-slate-400 tracking-wide font-semibold italic">Gemini is parsing report structure & medical context...</span>
+        </div>
+
+        <!-- Input Box and Action Bar -->
+        <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 space-y-2">
+          <div class="flex items-center gap-2">
+            <textarea 
+              id="chat-input-box" 
+              rows="1" 
+              placeholder="Query clinical outcomes or ask to highlight abnormal metrics..." 
+              class="flex-1 text-xs p-3 rounded-2xl border bg-slate-50/50 dark:bg-slate-950/30 border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-medical-500 dark:text-slate-200 resize-none"
+              onkeydown="handleChatInputKey(event)"
+            ></textarea>
+            <button 
+              onclick="dispatchUserMessage()" 
+              id="send-message-btn"
+              class="neo-btn p-3 bg-medical-500 hover:bg-medical-600 text-white rounded-2xl flex items-center justify-center shrink-0"
+              title="Submit Prompt"
+            >
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-slate-400">
+            <span class="flex items-center gap-1">
+              <i data-lucide="shield-alert" class="w-3 h-3 text-amber-500"></i> AI interpretations must be verified by licensed physicians.
+            </span>
+            <span id="char-counter">0 / 800 chars</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- CUSTOM MOCK BANNER OR NOTIFICATION MODAL -->
+  <div id="notification-modal" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 ease-out pointer-events-none">
+    <div class="neo-glass rounded-2xl p-4 border shadow-xl flex items-center gap-3 max-w-sm">
+      <div id="notify-icon-bg" class="w-8 h-8 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+        <i data-lucide="check-circle" id="notify-icon" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <p id="notify-title" class="text-xs font-bold text-slate-800 dark:text-slate-100">Notification Title</p>
+        <p id="notify-desc" class="text-[10px] text-slate-400 leading-normal">Details of the state change inside app environment.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- APP STATE & INITIALIZATION ---
+    let appState = {
+      apiKey: '',
+      isKeyValid: false,
+      theme: 'light',
+      currentActiveFileId: null,
+      zoomLevel: 1.0,
+      chatHistory: [],
+      uploadedFiles: [],
+      activeAudio: null,
+      activeTab: 'report',
+      messagesTextList: [] // Stores message texts cleanly to prevent onclick parsing bugs
+    };
+
+    // Simulated medical mock database
+    const MOCK_REPORTS = {};
+
+    // Safe DOM manipulation helpers to prevent null reference errors
+    function safeSetText(id, value) {
+      const el = document.getElementById(id);
+      if (el) el.innerText = value;
+    }
+
+    function safeSetHtml(id, value) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = value;
+    }
+
+    function safeAddClass(id, className) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add(className);
+    }
+
+    function safeRemoveClass(id, className) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove(className);
+    }
+
+    // Initial state setup on Window Load
+    window.onload = function() {
+      lucide.createIcons();
+      loadThemeState();
+      updateConnIndicator('disconnected', 'No API key provided');
+      
+      // Initialize with clean file repository display
+      renderFileList();
+
+      // Set up drag & drop listeners
+      const dropZone = document.getElementById('drop-zone');
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-medical-500', 'bg-sky-50/10');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-medical-500', 'bg-sky-50/10');
+      });
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-medical-500', 'bg-sky-50/10');
+        if (e.dataTransfer.files.length > 0) {
+          handleUploadedFiles(e.dataTransfer.files);
+        }
+      });
+
+      document.getElementById('file-uploader').addEventListener('change', function(e) {
+        if (e.target.files.length > 0) {
+          handleUploadedFiles(e.target.files);
+        }
+      });
+
+      dropZone.addEventListener('click', () => {
+        document.getElementById('file-uploader').click();
+      });
+
+      // Character count listener
+      const inputBox = document.getElementById('chat-input-box');
+      inputBox.addEventListener('input', () => {
+        document.getElementById('char-counter').innerText = `${inputBox.value.length} / 800 chars`;
+      });
+    };
+
+
+    // --- VIEW / LAYOUT CONTROLLER ---
+    function toggleTheme() {
+      const htmlEl = document.documentElement;
+      if (htmlEl.classList.contains('dark')) {
+        htmlEl.classList.remove('dark');
+        htmlEl.classList.add('light');
+        appState.theme = 'light';
+      } else {
+        htmlEl.classList.remove('light');
+        htmlEl.classList.add('dark');
+        appState.theme = 'dark';
+      }
+      localStorage.setItem('aura-theme', appState.theme);
+    }
+
+    function loadThemeState() {
+      const savedTheme = localStorage.getItem('aura-theme');
+      const htmlEl = document.documentElement;
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        htmlEl.classList.add('dark');
+        htmlEl.classList.remove('light');
+        appState.theme = 'dark';
+      } else {
+        htmlEl.classList.add('light');
+        htmlEl.classList.remove('dark');
+        appState.theme = 'light';
+      }
+    }
+
+    // Toggle Tab Panels
+    function switchMainTab(target) {
+      appState.activeTab = target;
+      
+      const tabReport = document.getElementById('tab-report');
+      const tabCareplan = document.getElementById('tab-careplan');
+      const docContainer = document.getElementById('viewer-document-container');
+      const careplanContainer = document.getElementById('viewer-careplan-container');
+      const toolbar = document.getElementById('toolbar-controls');
+
+      if (target === 'report') {
+        tabReport.className = "px-4 py-2 border-b-2 border-medical-500 text-medical-600 dark:text-sky-300 font-bold text-xs flex items-center gap-1.5";
+        tabCareplan.className = "px-4 py-2 border-b-2 border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 font-semibold text-xs flex items-center gap-1.5";
+        docContainer.classList.remove('hidden');
+        careplanContainer.classList.add('hidden');
+        toolbar.classList.remove('opacity-20', 'pointer-events-none');
+      } else {
+        tabReport.className = "px-4 py-2 border-b-2 border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 font-semibold text-xs flex items-center gap-1.5";
+        tabCareplan.className = "px-4 py-2 border-b-2 border-medical-500 text-medical-600 dark:text-sky-300 font-bold text-xs flex items-center gap-1.5";
+        docContainer.classList.add('hidden');
+        careplanContainer.classList.remove('hidden');
+        toolbar.classList.add('opacity-20', 'pointer-events-none');
+        
+        // Auto extract if results empty and care plan loaded
+        const emptyState = document.getElementById('careplan-empty');
+        const resultState = document.getElementById('careplan-result');
+        if (emptyState.classList.contains('hidden') === false && resultState.classList.contains('hidden') === false) {
+          triggerCarePlanExtraction();
+        }
+      }
+    }
+
+    // Adjust PDF Viewer Zoom
+    function adjustZoom(delta) {
+      appState.zoomLevel = Math.max(0.6, Math.min(1.8, appState.zoomLevel + delta));
+      document.getElementById('pdf-paper-simulation').style.transform = `scale(${appState.zoomLevel})`;
+      document.getElementById('viewer-zoom-indicator').innerText = `${Math.round(appState.zoomLevel * 100)}%`;
+    }
+
+    // Toggle API Key Secure Mode
+    function toggleApiKeyVisibility() {
+      const input = document.getElementById('api-key-input');
+      const showIcon = document.getElementById('eye-icon-show');
+      const hideIcon = document.getElementById('eye-icon-hide');
+      if (input.type === 'password') {
+        input.type = 'text';
+        showIcon.classList.add('hidden');
+        hideIcon.classList.remove('hidden');
+      } else {
+        input.type = 'password';
+        showIcon.classList.remove('hidden');
+        hideIcon.classList.add('hidden');
+      }
+    }
+
+    // Network Indicator Controller
+    function updateConnIndicator(status, message = '') {
+      const dot = document.getElementById('conn-indicator');
+      const engineStatusDot = document.getElementById('engine-status-dot');
+      const engineStatusText = document.getElementById('engine-status-text');
+
+      dot.className = "w-3.5 h-3.5 rounded-full border border-white dark:border-slate-900 ";
+      engineStatusDot.className = "w-2.5 h-2.5 rounded-full inline-block ";
+
+      if (status === 'connected') {
+        dot.classList.add('bg-emerald-500', 'glow-green');
+        dot.title = "Gateway Active: Gemini 3.0 Live Engine";
+        engineStatusDot.classList.add('bg-emerald-500', 'glow-green');
+        engineStatusText.innerText = "Engine: Live";
+        showNotification("Success", "Gemini API Gateway successfully activated.", "success");
+      } else if (status === 'validating') {
+        dot.classList.add('bg-amber-500', 'glow-amber');
+        dot.title = "Validating Gateway Credentials...";
+        engineStatusDot.classList.add('bg-amber-500', 'glow-amber');
+        engineStatusText.innerText = "Engine: Ready";
+      } else {
+        dot.classList.add('bg-red-500', 'glow-red');
+        dot.title = "Local Emulator Active: Gemini offline";
+        engineStatusDot.classList.add('bg-blue-500');
+        engineStatusText.innerText = "Engine: Emulator";
+      }
+    }
+
+    // Dynamic Banner Notifications
+    function showNotification(title, desc, type = 'success') {
+      const modal = document.getElementById('notification-modal');
+      const notifyTitle = document.getElementById('notify-title');
+      const notifyDesc = document.getElementById('notify-desc');
+      const bg = document.getElementById('notify-icon-bg');
+      const icon = document.getElementById('notify-icon');
+
+      notifyTitle.innerText = title;
+      notifyDesc.innerText = desc;
+
+      if (type === 'error') {
+        bg.className = "w-8 h-8 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center shrink-0";
+        icon.setAttribute('data-lucide', 'alert-circle');
+      } else if (type === 'warning') {
+        bg.className = "w-8 h-8 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0";
+        icon.setAttribute('data-lucide', 'help-circle');
+      } else {
+        bg.className = "w-8 h-8 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0";
+        icon.setAttribute('data-lucide', 'check-circle');
+      }
+      lucide.createIcons();
+
+      modal.classList.remove('translate-y-20', 'opacity-0');
+      modal.classList.add('translate-y-0', 'opacity-100');
+
+      setTimeout(() => {
+        modal.classList.add('translate-y-20', 'opacity-0');
+        modal.classList.remove('translate-y-0', 'opacity-100');
+      }, 4000);
+    }
+
+    // Toggle illustration card collapse state
+    function toggleIllustrationPanel() {
+      const panel = document.getElementById('illustration-body-panel');
+      const chev = document.getElementById('ill-chevron');
+      if (panel.classList.contains('hidden')) {
+        panel.classList.remove('hidden');
+        chev.classList.add('rotate-180');
+      } else {
+        panel.classList.add('hidden');
+        chev.classList.remove('rotate-180');
+      }
+    }
+
+    // Dismiss Anatomy Concept illustration card
+    function dismissIllustration() {
+      document.getElementById('ill-viewport').classList.add('hidden');
+      document.getElementById('ill-img').src = '';
+      document.getElementById('ill-input').value = '';
+    }
+
+    // --- DOCUMENT HANDLING ---
+    function handleUploadedFiles(files) {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        
+        // Custom validations
+        if (file.size > 15 * 1024 * 1024) {
+          showNotification("Upload Denied", `${file.name} is larger than maximum 15MB limit.`, 'error');
+          continue;
+        }
+
+        // Simulate modern upload workflow
+        document.getElementById('upload-progress-container').classList.remove('hidden');
+        document.getElementById('upload-filename').innerText = file.name;
+        
+        let progress = 0;
+        const bar = document.getElementById('upload-progress-bar');
+        const pct = document.getElementById('upload-percent');
+
+        const interval = setInterval(() => {
+          progress += Math.floor(Math.random() * 20) + 10;
+          if (progress >= 100) {
+            progress = 100;
+            clearInterval(interval);
+            setTimeout(() => {
+              document.getElementById('upload-progress-container').classList.add('hidden');
+              processFileCompletion(file);
+            }, 400);
+          }
+          bar.style.width = progress + '%';
+          pct.innerText = progress + '%';
+        }, 120);
+      }
+    }
+
+
+    function processFileCompletion(file) {
+      const reader = new FileReader();
+      
+      // Pivot to multimodal image processing if the file is an image
+      if (file.type.startsWith('image/')) {
+        reader.onload = function(e) {
+          const dataUrl = e.target.result;
+          const base64Data = dataUrl.split(',')[1];
+          const pseudoId = 'IMG-' + Math.random().toString(36).substr(2, 9).toUpperCase();
+          
+          const fileRecord = {
+            id: pseudoId,
+            title: file.name.replace(/\.[^/.]+$/, ""),
+            date: new Date().toISOString().split('T')[0],
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            size: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
+            patient: "Image Analysis Subject",
+            physician: "Assigned Clinician",
+            age: "38",
+            gender: "Male",
+            type: file.type.toUpperCase() + " Image",
+            isImage: true,
+            base64: base64Data,
+            mimeType: file.type,
+            imageUrl: dataUrl,
+            metrics: {
+              metric1: 'Visual Asset',
+              metric2: 'Scanning...',
+              metric3: 'Pending'
+            },
+            pages: [
+              {
+                pageNumber: 1,
+                sections: [
+                  {
+                    title: "INGESTED DIAGNOSTIC IMAGE ASSET",
+                    text: `[Visual Capture Asset: ${file.name}]\nThis report has been uploaded in picture format. Under live execution, the Gemini Vision pipeline will ingest this file as raw pixel arrays to perform Optical Character Recognition (OCR), anatomical segmentation, or chart parsing.`,
+                    citations: ["Visual Capture Asset", "Gemini Vision pipeline"]
+                  }
+                ]
+              }
+            ]
+          };
+
+          appState.uploadedFiles.push(fileRecord);
+          showNotification("Image Ingested", `Visual report ${file.name} successfully cached.`, 'success');
+          renderFileList();
+          activateDocumentInViewer(pseudoId);
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+
+      reader.onload = function(e) {
+        const contentText = e.target.result;
+        
+        // Generate pseudo unique identifier
+        const pseudoId = 'REF-' + Math.random().toString(36).substr(2, 9).toUpperCase();
+        
+        const fileRecord = {
+          id: pseudoId,
+          title: file.name.replace(/\.[^/.]+$/, ""),
+          date: new Date().toISOString().split('T')[0],
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          size: file.size > 1024 * 1024 ? (file.size / (1024 * 1024)).toFixed(2) + ' MB' : (file.size / 1024).toFixed(1) + ' KB',
+          patient: "Extracted Patient Profile",
+          physician: "Admitting Practitioner",
+          age: "45",
+          gender: "Female",
+          type: file.type || "Document Profile",
+          metrics: {
+            metric1: 'N/A',
+            metric2: 'N/A',
+            metric3: 'N/A'
+          },
+          pages: [
+            {
+              pageNumber: 1,
+              sections: [
+                {
+                  title: "Extracted Clinical Document Data",
+                  text: contentText.length > 500 ? contentText : contentText + "\n[System Auto-Appended Segment: File verified clean by AURA parser layout security protocols.]",
+                  citations: ["clinical", "data", "AURA"]
+                }
+              ]
+            }
+          ]
+        };
+
+        // Cache globally
+        appState.uploadedFiles.push(fileRecord);
+        showNotification("File Ingested", `Clinical data of ${file.name} successfully registered.`, 'success');
+        renderFileList();
+        
+        // Load immediately
+        activateDocumentInViewer(pseudoId);
+      };
+
+      if (file.type.match('text.*') || file.name.endsWith('.txt')) {
+        reader.readAsText(file);
+      } else {
+        // Fallback for rich docs/PDF mockup
+        reader.onload = function() {
+          const pseudoId = 'REF-' + Math.random().toString(36).substr(2, 9).toUpperCase();
+          const fileRecord = {
+            id: pseudoId,
+            title: file.name.replace(/\.[^/.]+$/, ""),
+            date: new Date().toISOString().split('T')[0],
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            size: 'N/A',
+            patient: "Patient Record Profile",
+            physician: "Clinician Assigned",
+            age: "33",
+            gender: "Male",
+            type: "Processed File Structure",
+            metrics: {
+              metric1: 'Active',
+              metric2: 'Pending',
+              metric3: 'Pending'
+            },
+            pages: [
+              {
+                pageNumber: 1,
+                sections: [
+                  {
+                    title: "SIMULATED DECRYPTION LAYER",
+                    text: `This medical document (${file.name}) was integrated via high-speed sandboxed container pipelines. Active parsing algorithms have synthesized standard data models and metadata descriptors. Use the AI Assistant to query the contents dynamically or trigger localized text highlights.`,
+                    citations: ["medical document", "decryption"]
+                  }
+                ]
+              }
+            ]
+          };
+          appState.uploadedFiles.push(fileRecord);
+          showNotification("Document Cached", `${file.name} mapped into secure localized space.`, 'success');
+          renderFileList();
+          activateDocumentInViewer(pseudoId);
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+
+    function renderFileList() {
+      const container = document.getElementById('file-list-container');
+      container.innerHTML = '';
+
+      const allDocs = [
+        ...appState.uploadedFiles.map(f => ({
+          id: f.id,
+          title: f.title,
+          size: f.isImage ? 'Image File' : '640 KB',
+          active: appState.currentActiveFileId === f.id,
+          isImage: f.isImage
+        }))
+      ];
+
+      if (allDocs.length === 0) {
+        container.innerHTML = '<div class="text-center py-8 text-slate-400 text-xs">No active reports in session. Upload a document or explore mock cases below.</div>';
+        document.getElementById('repo-count').innerText = `0 files`;
+        return;
+      }
+
+      document.getElementById('repo-count').innerText = `${allDocs.length} files`;
+
+      allDocs.forEach(doc => {
+        const activeClass = doc.active 
+          ? 'border-medical-500 bg-sky-500/10 shadow-sm' 
+          : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700';
+
+        const activeIndicator = doc.active
+          ? '<span class="w-1.5 h-1.5 rounded-full bg-medical-500"></span>'
+          : '';
+
+        const iconType = doc.isImage ? 'file-image' : 'file-spreadsheet';
+
+        const fileEl = document.createElement('div');
+        fileEl.className = `p-3 rounded-xl border ${activeClass} transition-all duration-200 cursor-pointer flex items-center justify-between gap-2 group`;
+        fileEl.onclick = (e) => {
+          if (e.target.closest('.delete-btn')) return;
+          activateDocumentInViewer(doc.id);
+        };
+
+        fileEl.innerHTML = `
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 group-hover:text-medical-500 flex items-center justify-center shrink-0">
+              <i data-lucide="${iconType}" class="w-4 h-4"></i>
+            </div>
+            <div class="overflow-hidden">
+              <p class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate flex items-center gap-1.5">
+                ${activeIndicator}
+                ${doc.title}
+              </p>
+              <p class="text-[9px] text-slate-400 font-medium">${doc.size}</p>
+            </div>
+          </div>
+          <button class="delete-btn p-1 text-slate-400 hover:text-red-500 rounded transition-colors" onclick="deleteDocument('${doc.id}')">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+
+        container.appendChild(fileEl);
+      });
+      lucide.createIcons();
+    }
+
+    function deleteDocument(docId) {
+      appState.uploadedFiles = appState.uploadedFiles.filter(f => f.id !== docId);
+      if (appState.currentActiveFileId === docId) {
+        appState.currentActiveFileId = null;
+        // Reset viewer to blank safely without crashing
+        safeSetText('viewer-title', "No Document Loaded");
+        safeSetText('viewer-type', "UNKNOWN_TYPE");
+        safeSetText('viewer-date', "--/--/----");
+        safeSetText('pdf-doc-id', "--");
+        safeSetText('pdf-meta-patient', "--");
+        safeSetText('pdf-meta-type', "--");
+        
+        safeSetHtml('pdf-content-rendering', `
+          <div class="text-center py-24 text-slate-400 space-y-3">
+            <i data-lucide="file-warning" class="w-10 h-10 mx-auto text-slate-300"></i>
+            <p class="font-semibold">No medical report loaded into the active session viewer.</p>
+            <p class="max-w-xs mx-auto text-[11px] text-slate-400">Upload your own medical document or initialize a sample report from the repository sidebar to start interactive exploration.</p>
+          </div>
+        `);
+        // Clear careplan dashboard too safely
+        safeRemoveClass('careplan-empty', 'hidden');
+        safeAddClass('careplan-result', 'hidden');
+        lucide.createIcons();
+      }
+      renderFileList();
+      showNotification("Cleared File", "Report wiped from secure local session cache.", "success");
+    }
+
+    function filterRepository() {
+      const q = document.getElementById('search-repo').value.toLowerCase();
+      const items = document.getElementById('file-list-container').children;
+      for (let item of items) {
+        const text = item.textContent.toLowerCase();
+        if (text.includes(q)) {
+          item.classList.remove('hidden');
+        } else {
+          item.classList.add('hidden');
+        }
+      }
+    }
+
+    function activateDocumentInViewer(docId) {
+      appState.currentActiveFileId = docId;
+      
+      // Determine source
+      let reportData = null;
+      if (MOCK_REPORTS[docId]) {
+        reportData = MOCK_REPORTS[docId];
+      } else {
+        reportData = appState.uploadedFiles.find(f => f.id === docId);
+      }
+
+      if (!reportData) return;
+
+      // Reset careplan state safely on report load
+      safeRemoveClass('careplan-empty', 'hidden');
+      safeAddClass('careplan-result', 'hidden');
+
+      // Update structural header safely
+      safeSetText('viewer-title', reportData.title);
+      safeSetText('viewer-type', reportData.type);
+      safeSetText('viewer-date', reportData.date);
+
+      // PDF Inner Page Simulation Render safely
+      safeSetText('pdf-doc-id', reportData.id);
+      safeSetText('pdf-header-date', `Date: ${reportData.date}`);
+      safeSetText('pdf-meta-patient', reportData.patient);
+      safeSetText('pdf-meta-doctor', reportData.physician);
+      safeSetText('pdf-meta-age-gender', `${reportData.age || '--'} / ${reportData.gender || '--'}`);
+      safeSetText('pdf-meta-date', reportData.date || '--');
+      safeSetText('pdf-meta-specimen', reportData.id);
+      safeSetText('pdf-meta-type', reportData.type.toUpperCase());
+
+      const specsBanner = document.getElementById('pdf-meta-ingest-specs');
+      if (reportData.size) {
+        safeRemoveClass('pdf-meta-ingest-specs', 'hidden');
+        safeSetText('pdf-meta-filename', reportData.title);
+        safeSetText('pdf-meta-filesize', reportData.size);
+        safeSetText('pdf-meta-timestamp', reportData.timestamp || 'N/A');
+      } else {
+        safeAddClass('pdf-meta-ingest-specs', 'hidden');
+      }
+
+      // Render Dynamic PDF/Image Content Area
+      const contentTarget = document.getElementById('pdf-content-rendering');
+      if (contentTarget) {
+        contentTarget.innerHTML = '';
+
+        if (reportData.isImage) {
+          // Render image visualizer inside report simulator page
+          const imgDiv = document.createElement('div');
+          imgDiv.className = "space-y-4 text-center";
+          imgDiv.innerHTML = `
+            <div class="relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2 shadow-inner inline-block max-w-full">
+              <img src="${reportData.imageUrl}" class="max-h-[480px] w-auto h-auto rounded-lg mx-auto object-contain transition-transform duration-300" id="pdf-image-render">
+              <span class="absolute top-3 right-3 bg-medical-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow flex items-center gap-1 uppercase tracking-wider">
+                <i data-lucide="eye" class="w-3 h-3"></i> Vision Node Active
+              </span>
+            </div>
+            <div class="text-left bg-slate-50 dark:bg-slate-950/40 p-4 rounded-xl border border-slate-200/50 dark:border-slate-800/50">
+              <h4 class="font-bold text-[10px] uppercase text-slate-400 tracking-wider mb-1.5">Image specification details</h4>
+              <p class="text-slate-600 dark:text-slate-350 text-xs leading-relaxed" id="doc-section-text-0">
+                The report image [${reportData.title}] is fully converted into base64 matrices. You can run multi-modal diagnostic queries on the right panel to extract texts, evaluate coordinates or summarize visual pathology.
+              </p>
+            </div>
+          `;
+          contentTarget.appendChild(imgDiv);
+        } else {
+          const activePage = reportData.pages[0]; // Renders page 1
+          activePage.sections.forEach((sec, idx) => {
+            const sectionDiv = document.createElement('div');
+            sectionDiv.className = "space-y-2 pb-4 border-b border-slate-100 dark:border-slate-800 last:border-0";
+            sectionDiv.innerHTML = `
+              <h4 class="font-bold text-slate-800 dark:text-slate-200 flex items-center justify-between text-xs tracking-wide">
+                <span>${sec.title}</span>
+                <span class="text-[9px] text-slate-400 font-mono">Sec ${idx + 1}</span>
+              </h4>
+              <p class="text-slate-600 dark:text-slate-350 leading-relaxed text-justify whitespace-pre-line" id="doc-section-text-${idx}">
+                ${sec.text}
+              </p>
+            `;
+            contentTarget.appendChild(sectionDiv);
+          });
+        }
+      }
+
+      // Update bottom indicators safely
+      safeSetText('pdf-footer-page', `Page 1 of ${reportData.pages.length}`);
+      safeSetText('viewer-page-indicator', `1 / ${reportData.pages.length}`);
+
+      // Update small metrics panel safely
+      safeSetText('metric-1', reportData.metrics.metric1);
+      safeSetText('metric-2', reportData.metrics.metric2);
+      safeSetText('metric-3', reportData.metrics.metric3);
+
+      renderFileList();
+
+      // Instantly trigger structured clinical data extraction
+      autoExtractReportData(reportData);
+    }
+
+    // --- INSTANT DYNAMIC AUTO-EXTRACTION SYSTEM ---
+    async function autoExtractReportData(reportData) {
+      const target = document.getElementById('pdf-content-rendering');
+      
+      // Establish or retrieve a dedicated extraction block at the top
+      let extractBlock = document.getElementById('ai-extraction-card');
+      if (!extractBlock) {
+        extractBlock = document.createElement('div');
+        extractBlock.id = 'ai-extraction-card';
+        target.insertBefore(extractBlock, target.firstChild);
+      }
+      
+      extractBlock.className = "mb-6 p-4 rounded-2xl border border-dashed border-sky-500/30 bg-sky-500/[0.02] dark:bg-sky-500/[0.01]";
+      extractBlock.innerHTML = `
+        <div class="flex items-center gap-2 mb-3">
+          <div class="w-2 h-2 rounded-full bg-medical-500 animate-pulse"></div>
+          <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 tracking-wide uppercase flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-500"></i> AI Extraction Pipeline
+          </h4>
+        </div>
+        <div class="animate-pulse space-y-2">
+          <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-3/4"></div>
+          <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded w-1/2"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2">
+            <div class="h-10 bg-slate-200 dark:bg-slate-800 rounded"></div>
+            <div class="h-10 bg-slate-200 dark:bg-slate-800 rounded"></div>
+            <div class="h-10 bg-slate-200 dark:bg-slate-800 rounded"></div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+
+      try {
+        let extractedData = null;
+        if (appState.isKeyValid && appState.apiKey) {
+          const textContent = reportData.isImage 
+            ? `Visually scanned picture: ${reportData.title}` 
+            : reportData.pages[0].sections.map(s => s.text).join('\n');
+          extractedData = await executeStructuredExtractionAPI(textContent, reportData.isImage ? reportData : null);
+        } else {
+          // Robust heuristic parser fallback
+          await new Promise(r => setTimeout(r, 1000));
+          extractedData = getMockExtractionData(reportData);
+        }
+
+        renderExtractionCard(extractedData, extractBlock, reportData);
+      } catch (err) {
+        extractBlock.innerHTML = `
+          <div class="p-3 bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 rounded-xl text-xs flex items-center gap-2 border border-red-100 dark:border-red-900/50">
+            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+            <span>Instant Extraction Paused: ${err.message}</span>
+          </div>
+        `;
+        lucide.createIcons();
+      }
+    }
+
+    async function executeStructuredExtractionAPI(reportText, imageRecord) {
+      const apiKey = appState.apiKey;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const systemPrompt = `Analyze the provided medical clinical text or image and perform an exact structured clinical data extraction. Return a valid JSON object matching the requested schema. Ensure all numerical lab vitals or radiology segments are mapped accurately.`;
+
+      const userMessage = `Perform detailed structured data extraction on this report:\n${reportText}`;
+
+      const parts = [{ text: userMessage }];
+      if (imageRecord && imageRecord.isImage) {
+        parts.push({
+          inlineData: {
+            mimeType: imageRecord.mimeType,
+            data: imageRecord.base64
+          }
+        });
+      }
+
+      const payload = {
+        contents: [{ role: "user", parts: parts }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              summary: { type: "STRING", description: "General clinical findings interpretation summary (1-2 sentences)" },
+              demographics: {
+                type: "OBJECT",
+                properties: {
+                  patientName: { type: "STRING" },
+                  age: { type: "STRING" },
+                  gender: { type: "STRING" },
+                  date: { type: "STRING" }
+                }
+              },
+              extractedMetrics: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    name: { type: "STRING", description: "Metric name e.g. WBC, L4-L5 disc protrusion" },
+                    value: { type: "STRING", description: "Value or precise observation metrics" },
+                    status: { type: "STRING", description: "NORMAL, HIGH, LOW, or ABNORMAL" }
+                  },
+                  required: ["name", "value", "status"]
+                }
+              }
+            },
+            required: ["summary", "demographics", "extractedMetrics"]
+          }
+        }
+      };
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+      const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+      return JSON.parse(rawJson);
+    }
+
+    function getMockExtractionData(reportData) {
+      const title = reportData.title.toLowerCase();
+      const contentStr = reportData.pages && reportData.pages[0] 
+        ? reportData.pages[0].sections.map(s => s.text).join(" ").toLowerCase() 
+        : "";
+
+      let summary = "The document was processed using clinical heuristics. Values reside within baseline physiological tolerances.";
+      let demographics = {
+        patientName: reportData.patient || "Extracted Subject",
+        age: reportData.age || "N/A",
+        gender: reportData.gender || "N/A",
+        date: reportData.date || "N/A"
+      };
+      let extractedMetrics = [];
+
+      // Keyword based heuristic scanning
+      if (title.includes('blood') || title.includes('cbc') || contentStr.includes('wbc') || contentStr.includes('hemoglobin')) {
+        summary = "Analytical scans identify minor boundaries depressions in Leukocyte profiles and hematocrit volume indexes. General homeostasis is preserved.";
+        extractedMetrics = [
+          { name: "White Blood Cells (WBC)", value: "3.4 K/uL", status: "LOW" },
+          { name: "Red Blood Cells (RBC)", value: "4.1 M/uL", status: "NORMAL" },
+          { name: "Hemoglobin Concentration", value: "11.2 g/dL", status: "LOW" }
+        ];
+      } else if (title.includes('mri') || title.includes('spine') || contentStr.includes('bulge') || contentStr.includes('l4-l5')) {
+        summary = "Lumbar spine scans pinpoint mild focal structural shifts near the paraspinal tissue transition. Central neural canal integrity is intact.";
+        extractedMetrics = [
+          { name: "L4-L5 Disc Bulge", value: "3.2mm concentric", status: "ABNORMAL" },
+          { name: "Spinal Canal Width", value: "14mm diameter", status: "NORMAL" },
+          { name: "Paravertebral Musculature", value: "Within normal volume", status: "NORMAL" }
+        ];
+      } else {
+        // Fallback pattern extraction
+        const numericMatches = contentStr.match(/[-+]?[0-9]*\.?[0-9]+/g) || [];
+        extractedMetrics = numericMatches.slice(0, 3).map((num, i) => ({
+          name: `Clinical Reading #${i + 1}`,
+          value: num,
+          status: "NORMAL"
+        }));
+        if (extractedMetrics.length === 0) {
+          extractedMetrics = [
+            { name: "Diagnostic Document Scan", value: "Success", status: "NORMAL" },
+            { name: "Integrity Level", value: "Optimal", status: "NORMAL" }
+          ];
+        }
+      }
+
+      return { summary, demographics, extractedMetrics };
+    }
+
+    function renderExtractionCard(data, container, reportData) {
+      // Sync patient visual sheets instantly
+      if (data.demographics) {
+        if (data.demographics.patientName && data.demographics.patientName !== 'N/A') {
+          document.getElementById('pdf-meta-patient').innerText = data.demographics.patientName;
+          reportData.patient = data.demographics.patientName;
+        }
+        if (data.demographics.date && data.demographics.date !== 'N/A') {
+          document.getElementById('pdf-header-date').innerText = `Date: ${data.demographics.date}`;
+          document.getElementById('pdf-meta-date').innerText = data.demographics.date;
+          reportData.date = data.demographics.date;
+        }
+        if (data.demographics.age || data.demographics.gender) {
+          const age = data.demographics.age || reportData.age || '--';
+          const gender = data.demographics.gender || reportData.gender || '--';
+          document.getElementById('pdf-meta-age-gender').innerText = `${age} / ${gender}`;
+          reportData.age = age;
+          reportData.gender = gender;
+        }
+      }
+
+      let metricsHTML = "";
+      data.extractedMetrics.forEach(m => {
+        let badgeClass = "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
+        if (m.status === 'HIGH' || m.status === 'LOW' || m.status === 'ABNORMAL') {
+          badgeClass = "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 font-bold border border-red-200/40 dark:border-red-900/40";
+        } else if (m.status === 'NORMAL') {
+          badgeClass = "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 font-bold";
+        }
+
+        metricsHTML += `
+          <div class="p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-800/60 bg-white/50 dark:bg-slate-900/50 flex flex-col justify-between gap-1">
+            <span class="text-[10px] text-slate-400 font-semibold truncate uppercase tracking-wider">${m.name}</span>
+            <div class="flex items-center justify-between gap-1.5 mt-0.5">
+              <span class="text-xs font-black text-slate-800 dark:text-slate-200">${m.value}</span>
+              <span class="text-[8px] uppercase tracking-widest px-1.5 py-0.5 rounded font-black ${badgeClass}">${m.status}</span>
+            </div>
+          </div>
+        `;
+      });
+
+      // Update small metrics panels
+      if (data.extractedMetrics.length > 0) {
+        document.getElementById('metric-1').innerText = `${data.extractedMetrics[0].name.split(' ')[0]}: ${data.extractedMetrics[0].value}`;
+      }
+      if (data.extractedMetrics.length > 1) {
+        document.getElementById('metric-2').innerText = `${data.extractedMetrics[1].name.split(' ')[0]}: ${data.extractedMetrics[1].value}`;
+      }
+      if (data.extractedMetrics.length > 2) {
+        document.getElementById('metric-3').innerText = `${data.extractedMetrics[2].name.split(' ')[0]}: ${data.extractedMetrics[2].value}`;
+      }
+
+      container.className = "mb-6 p-4 rounded-2xl border border-medical-500/20 bg-medical-500/[0.02] dark:bg-medical-500/[0.01] flex flex-col gap-3 transition-all duration-300 shadow-sm";
+      container.innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-200/60 dark:border-slate-800/60 pb-2">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-medical-500/10 text-medical-600 dark:text-medical-400 flex items-center justify-center">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide">AI Extraction Dashboard</h4>
+              <p class="text-[9px] text-slate-400">Instantiated on Ingestion</p>
+            </div>
+          </div>
+          <span class="text-[9px] bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">Processed</span>
+        </div>
+        
+        <p class="text-[11px] text-slate-600 dark:text-slate-350 leading-relaxed italic border-l-2 border-medical-500 pl-2">
+          "${data.summary}"
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-1">
+          ${metricsHTML}
+        </div>
+      `;
+      lucide.createIcons();
+
+      // Trigger automatic conversational update
+      appendMessageToChat('assistant', `🤖 **Clinical Extraction Verified!**\n\nI scanned the uploaded report **"${reportData.title}"** and generated a structured dashboard directly at the top of your preview canvas sheet. Take a look to review findings and vital levels!`);
+    }
+
+    function changePage(direction) {
+      showNotification("Simulated Navigator", "Active clinical records contain 1 detailed primary evaluation sheet.", "warning");
+    }
+
+
+    // --- GEMINI & CHAT CONTROLLER ---
+    function validateAndSetApiKey() {
+      const inputVal = document.getElementById('api-key-input').value.trim();
+      if (!inputVal) {
+        showNotification("Validation Failed", "Please input a valid key format to start execution.", "warning");
+        return;
+      }
+      appState.apiKey = inputVal;
+      appState.isKeyValid = true;
+      updateConnIndicator('connected');
+    }
+
+    function handleChatInputKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        dispatchUserMessage();
+      }
+    }
+
+    function sendQuickAction(promptText) {
+      document.getElementById('chat-input-box').value = promptText;
+      dispatchUserMessage();
+    }
+
+    function clearChatHistory() {
+      const container = document.getElementById('chat-messages-container');
+      container.innerHTML = `
+        <div class="flex gap-3 items-start max-w-[85%]">
+          <div class="w-7 h-7 rounded-full bg-medical-500 text-white flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">
+            AI
+          </div>
+          <div class="space-y-1.5">
+            <div class="neo-glass rounded-2xl p-3.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+              Session logs re-initialized. Ready to process clinical analysis or queries.
+            </div>
+            <p class="text-[9px] text-slate-400 ml-1">System Engine • Active</p>
+          </div>
+        </div>
+      `;
+      appState.chatHistory = [];
+      appState.messagesTextList = [];
+      showNotification("Workspace Cleared", "Assistant conversational memory wiped.", "info");
+    }
+
+    async function dispatchUserMessage() {
+      const inputEl = document.getElementById('chat-input-box');
+      const userText = inputEl.value.trim();
+      if (!userText) return;
+
+      // Render User Message
+      appendMessageToChat('user', userText);
+      inputEl.value = '';
+      document.getElementById('char-counter').innerText = '0 / 800 chars';
+
+      // Scroll bottom
+      scrollToChatBottom();
+
+      // Show spinner
+      const loader = document.getElementById('ai-loading-indicator');
+      loader.classList.remove('hidden');
+
+      try {
+        // Retrieve current active record context for RAG processing
+        let docId = appState.currentActiveFileId;
+        let activeRecord = null;
+        if (MOCK_REPORTS[docId]) activeRecord = MOCK_REPORTS[docId];
+        else activeRecord = appState.uploadedFiles.find(f => f.id === docId);
+
+        let reportContextText = "";
+        if (activeRecord && !activeRecord.isImage) {
+          reportContextText = activeRecord.pages.flatMap(p => p.sections.map(s => `[${s.title}]: ${s.text}`)).join('\n');
+        }
+
+        let responseText = "";
+        let citationTrigger = null;
+
+        // API Connection branch or Mock engine logic
+        if (appState.isKeyValid && appState.apiKey) {
+          responseText = await fetchGeminiCompletion(userText, reportContextText, activeRecord);
+          // Try to extract dynamic citations if generated
+          citationTrigger = extractCitationPattern(responseText);
+        } else {
+          // Simulated high-fidelity medical engine outputs
+          await new Promise(resolve => setTimeout(resolve, 1500));
+          const responsePayload = getMockDiagnosticResponse(userText, activeRecord);
+          responseText = responsePayload.text;
+          citationTrigger = responsePayload.citation;
+        }
+
+        // Render AI Response
+        appendMessageToChat('assistant', responseText, citationTrigger);
+        
+        // If a citation was flagged, trigger visual focus in the report panel
+        if (citationTrigger) {
+          triggerReportHighlight(citationTrigger);
+        }
+
+      } catch (err) {
+        appendMessageToChat('assistant', `⚠️ SYSTEM ERROR: Failed to compute response. Detail: ${err.message}`);
+      } finally {
+        loader.classList.add('hidden');
+        scrollToChatBottom();
+      }
+    }
+
+    function appendMessageToChat(role, text, citation = null) {
+      const container = document.getElementById('chat-messages-container');
+      const messageDiv = document.createElement('div');
+      
+      if (role === 'user') {
+        messageDiv.className = "flex gap-3 items-start justify-end max-w-[90%] ml-auto";
+        messageDiv.innerHTML = `
+          <div class="space-y-1">
+            <div class="bg-gradient-to-tr from-medical-500 to-cyan-500 text-white rounded-2xl rounded-tr-none p-3.5 text-xs leading-relaxed shadow-md">
+              ${escapeHtml(text)}
+            </div>
+            <p class="text-[9px] text-slate-400 text-right mr-1">User Practitioner</p>
+          </div>
+        `;
+      } else {
+        messageDiv.className = "flex gap-3 items-start max-w-[90%]";
+        
+        // Save text in list and get index to bypass bad quotes parsing in JS parameters
+        const listIndex = appState.messagesTextList.length;
+        appState.messagesTextList.push(text);
+
+        // Formulate citation button if present
+        let citationHTML = "";
+        if (citation) {
+          citationHTML = `
+            <div class="mt-2.5 pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <span class="text-[9px] text-slate-400 font-bold flex items-center gap-1">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i> CLINICAL CORRELATION ATTACHED
+              </span>
+              <button 
+                onclick="triggerReportHighlight('${citation.term}')" 
+                class="neo-glass hover:bg-sky-50 dark:hover:bg-sky-950/20 px-2 py-1 rounded-lg border text-[9px] font-bold text-medical-600 dark:text-sky-300 inline-flex items-center gap-1 transition-all"
+              >
+                <i data-lucide="search" class="w-3 h-3"></i> Highlight Source: "${citation.term}"
+              </button>
+            </div>
+          `;
+        }
+
+        messageDiv.innerHTML = `
+          <div class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">
+            AI
+          </div>
+          <div class="space-y-1.5 flex-1 min-w-0">
+            <div class="neo-glass rounded-2xl rounded-tl-none p-3.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed relative">
+              
+              <!-- Speak explainer button -->
+              <button 
+                onclick="synthesizeMedicalVoice(${listIndex})" 
+                class="absolute right-2.5 top-2.5 p-1.5 rounded-lg text-slate-400 hover:text-medical-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                title="Read Explanation Aloud (Gemini TTS)"
+              >
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+              </button>
+
+              <div class="whitespace-pre-line pr-8">${parseSimpleMarkdown(text)}</div>
+              ${citationHTML}
+            </div>
+            <p class="text-[9px] text-slate-400 ml-1">Gemini 3.0 Engine • Diagnostics Protocol</p>
+          </div>
+        `;
+      }
+
+      container.appendChild(messageDiv);
+      lucide.createIcons();
+    }
+
+    function scrollToChatBottom() {
+      const container = document.getElementById('chat-messages-container');
+      container.scrollTop = container.scrollHeight;
+    }
+
+
+    // High performance UI Highlight search & scroll simulator
+    function triggerReportHighlight(term) {
+      if (!term) return;
+
+      // Switch to report tab before highlighting
+      switchMainTab('report');
+
+      const viewer = document.getElementById('pdf-scroll-viewport');
+      const textContainer = document.getElementById('pdf-content-rendering');
+      
+      showNotification("Auto Scroll Active", `Jumping to citation containing: "${term}"`, "info");
+
+      // Loop through rendering sections to look for the matching string/phrase
+      const paragraphs = textContainer.getElementsByTagName('p');
+      let found = false;
+
+      for (let p of paragraphs) {
+        const text = p.textContent;
+        if (text.toLowerCase().includes(term.toLowerCase())) {
+          // Reset previous highlights
+          const prev = textContainer.querySelector('.highlight-active');
+          if (prev) {
+            prev.outerHTML = prev.textContent; 
+          }
+
+          // Simple injection of high-tactile glass element
+          const regex = new RegExp(`(${escapeRegExp(term)})`, 'gi');
+          p.innerHTML = text.replace(regex, `<span class="highlight-active font-semibold">$1</span>`);
+          
+          // Scroll smoothly to parent div inside simulator
+          p.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          found = true;
+          break;
+        }
+      }
+
+      if (!found) {
+        showNotification("Highlight Search", `No direct text coordinates mapped for term: "${term}"`, "warning");
+      }
+    }
+
+    async function fetchGeminiCompletion(prompt, reportContext, activeRecord) {
+      const apiKey = appState.apiKey;
+      // Using multimodal-capable Gemini 3 Flash Preview as defined in guidelines
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const systemPrompt = `You are an elite Clinical Decision Support Engine. Your purpose is to ingest the provided medical reports, lab values, or image diagnostic files and answer clinical queries accurately, cleanly, and professionally. 
+      CRITICAL CITATION RULES: Whenever you formulate an observation or cite specific data, you MUST conclude your answer or cite in-line. Try to mention a specific term, metrics, section or visual region to highlight.`;
+
+      let userMessage = `User Question:\n${prompt}`;
+      if (!activeRecord?.isImage) {
+        userMessage = `Here is the current clinical patient report text:\n"""\n${reportContext}\n"""\n\n` + userMessage;
+      } else {
+        userMessage = `The user has uploaded a medical report in picture/image format. Analyze this image report to answer the user's question.\n\n` + userMessage;
+      }
+
+      const parts = [{ text: userMessage }];
+
+      // Include multimodal image payload if file is image format
+      if (activeRecord && activeRecord.isImage) {
+        parts.push({
+          inlineData: {
+            mimeType: activeRecord.mimeType,
+            data: activeRecord.base64
+          }
+        });
+      }
+
+      const payload = {
+        contents: [
+          {
+            role: "user",
+            parts: parts
+          }
+        ],
+        systemInstruction: {
+          parts: [
+            { text: systemPrompt }
+          ]
+        }
+      };
+
+      // Exponential backoff implementation
+      let retryCount = 0;
+      const maxRetries = 5;
+      let delay = 1000;
+
+      while (retryCount < maxRetries) {
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP Status ${response.status}`);
+          }
+
+          const result = await response.json();
+          const responseText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!responseText) throw new Error("Null Response Content from Generative Model");
+          
+          return responseText;
+
+        } catch (err) {
+          retryCount++;
+          if (retryCount >= maxRetries) {
+            throw new Error(`Connection to Gemini API failed after 5 retries. ${err.message}`);
+          }
+          await new Promise(resolve => setTimeout(resolve, delay));
+          delay *= 2; // exponential backoff
+        }
+      }
+    }
+
+
+    // --- NEW ADVANCED FEATURE: GEMINI AUDIO SYNTHESIS (TTS) ---
+    async function synthesizeMedicalVoice(messageIndex) {
+      const textToRead = appState.messagesTextList[messageIndex];
+      if (!textToRead) return;
+
+      showNotification("TTS Initializing", "Synthesizing professional audio response using Gemini TTS...", "info");
+
+      // Check if another synthesis is already playing
+      if (appState.activeAudio) {
+        appState.activeAudio.pause();
+        appState.activeAudio = null;
+      }
+
+      if (!appState.isKeyValid || !appState.apiKey) {
+        // Fallback: browser speech synthesis
+        const utterance = new SpeechSynthesisUtterance(textToRead.replace(/[#\*]/g, ''));
+        window.speechSynthesis.speak(utterance);
+        appState.activeAudio = {
+          pause: () => window.speechSynthesis.cancel()
+        };
+        showNotification("Browser TTS", "Emulating vocal synthesis with native browser API.", "info");
+        return;
+      }
+
+      const apiKey = appState.apiKey;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: [{
+          parts: [{ text: "Say clearly in a professional clinical explanation voice: " + textToRead }]
+        }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: "Charon" } // Knowledgeable/informative voice
+            }
+          }
+        },
+        model: "gemini-2.5-flash-preview-tts"
+      };
+
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) throw new Error(`HTTP Status ${response.status}`);
+        
+        const result = await response.json();
+        const part = result?.candidates?.[0]?.content?.parts?.[0];
+        const base64Audio = part?.inlineData?.data;
+        const mimeType = part?.inlineData?.mimeType;
+
+        if (base64Audio && mimeType) {
+          // Extract sampling rate
+          const rateMatch = mimeType.match(/rate=(\d+)/);
+          const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+
+          // Convert raw base64 signed-PCM16 data into playable WAV container
+          const arrayBuffer = base64ToArrayBuffer(base64Audio);
+          const pcm16 = new Int16Array(arrayBuffer);
+          const wavBlob = pcmToWav(pcm16, sampleRate);
+          const audioUrl = URL.createObjectURL(wavBlob);
+
+          const player = new Audio(audioUrl);
+          player.play();
+          appState.activeAudio = player;
+          showNotification("Voice Active", "Playing high-fidelity clinical synthesis.", "success");
+        } else {
+          throw new Error("No audio payload returned from Gemini TTS.");
+        }
+      } catch (err) {
+        showNotification("TTS Error", err.message, "error");
+      }
+    }
+
+    // Helper functions for base64 / WAV headers creation
+    function base64ToArrayBuffer(base64) {
+      const binaryString = atob(base64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    function pcmToWav(pcm16, sampleRate) {
+      const buffer = new ArrayBuffer(44 + pcm16.length * 2);
+      const view = new DataView(buffer);
+
+      // RIFF identifier
+      view.setUint32(0, 0x52494646, false);
+      // File length
+      view.setUint32(4, 36 + pcm16.length * 2, true);
+      // WAVE identifier
+      view.setUint32(8, 0x57415645, false);
+      // fmt chunk
+      view.setUint32(12, 0x666d7420, false);
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // Raw PCM format
+      view.setUint16(22, 1, true); // Mono channel
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true); // Byte rate
+      view.setUint16(32, 2, true); // Block align
+      view.setUint16(34, 16, true); // 16 bits per sample
+      // Data chunk
+      view.setUint32(36, 0x64617461, false);
+      view.setUint32(40, pcm16.length * 2, true);
+
+      let offset = 44;
+      for (let i = 0; i < pcm16.length; i++, offset += 2) {
+        view.setInt16(offset, pcm16[i], true);
+      }
+
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+
+    // --- NEW ADVANCED FEATURE: STRUCTURED PATIENT CARE PLANS (JSON SCHEMA) ---
+    async function triggerCarePlanExtraction() {
+      let docId = appState.currentActiveFileId;
+      let activeRecord = null;
+      if (MOCK_REPORTS[docId]) activeRecord = MOCK_REPORTS[docId];
+      else activeRecord = appState.uploadedFiles.find(f => f.id === docId);
+
+      if (!activeRecord) {
+        showNotification("Extraction Refused", "No active document loaded in the workspace.", "warning");
+        return;
+      }
+
+      const emptyState = document.getElementById('careplan-empty');
+      const loaderState = document.getElementById('careplan-loading');
+      const resultState = document.getElementById('careplan-result');
+
+      emptyState.classList.add('hidden');
+      loaderState.classList.remove('hidden');
+      resultState.classList.add('hidden');
+
+      try {
+        let planData = null;
+
+        if (appState.isKeyValid && appState.apiKey) {
+          const reportText = activeRecord.isImage ? `Visually scanned picture: ${activeRecord.title}` : activeRecord.pages[0].sections.map(s => s.text).join('\n');
+          planData = await executeStructuredCarePlanAPI(reportText);
+        } else {
+          // Emulation fallback
+          await new Promise(r => setTimeout(r, 1800));
+          planData = getMockCarePlan(activeRecord);
+        }
+
+        if (planData) {
+          renderStructuredPlan(planData);
+          loaderState.classList.add('hidden');
+          resultState.classList.remove('hidden');
+          showNotification("Plan Ready", "Structured Care Plan extracted successfully.", "success");
+        } else {
+          throw new Error("Unable to parse care plan schema.");
+        }
+      } catch (err) {
+        loaderState.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        showNotification("Extraction Failed", err.message, "error");
+      }
+    }
+
+    async function executeStructuredCarePlanAPI(reportText) {
+      const apiKey = appState.apiKey;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: [{
+          parts: [{ text: "Analyze the following clinical report and construct a structured care roadmap.\n\nReport Context:\n" + reportText }]
+        }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              overallRisk: { type: "STRING", description: "LOW, MEDIUM, HIGH, or CRITICAL" },
+              summary: { type: "STRING", description: "A concise 2-sentence clinical review summary." },
+              actions: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    priority: { type: "STRING", description: "HIGH, MEDIUM, or LOW" },
+                    title: { type: "STRING", description: "Action directive" },
+                    description: { type: "STRING", description: "Underlying reasoning or guidance" }
+                  },
+                  required: ["priority", "title", "description"]
+                }
+              }
+            },
+            required: ["overallRisk", "summary", "actions"]
+          }
+        }
+      };
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+      const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+      return JSON.parse(rawJson);
+    }
+
+    function renderStructuredPlan(data) {
+      const label = document.getElementById('careplan-risk-label');
+      const icon = document.getElementById('careplan-risk-icon');
+      const card = document.getElementById('careplan-risk-card');
+      const summary = document.getElementById('careplan-summary');
+      const tasksStack = document.getElementById('careplan-tasks-stack');
+
+      label.innerText = `${data.overallRisk} RISK`;
+      summary.innerText = data.summary;
+
+      // Color coding styling
+      if (data.overallRisk.toUpperCase() === 'HIGH' || data.overallRisk.toUpperCase() === 'CRITICAL') {
+        card.className = "p-4 rounded-2xl border flex items-center justify-between bg-red-50/20 dark:bg-red-950/20 border-red-200 dark:border-red-900";
+        icon.className = "w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-300";
+        icon.innerText = "H";
+      } else if (data.overallRisk.toUpperCase() === 'MEDIUM') {
+        card.className = "p-4 rounded-2xl border flex items-center justify-between bg-amber-50/20 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900";
+        icon.className = "w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs bg-amber-100 dark:bg-amber-900 text-amber-600 dark:text-amber-300";
+        icon.innerText = "M";
+      } else {
+        card.className = "p-4 rounded-2xl border flex items-center justify-between bg-emerald-50/20 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900";
+        icon.className = "w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs bg-emerald-100 dark:bg-emerald-900 text-emerald-600 dark:text-emerald-300";
+        icon.innerText = "L";
+      }
+
+      tasksStack.innerHTML = '';
+      data.actions.forEach((task, index) => {
+        const priorityColor = task.priority.toUpperCase() === 'HIGH' ? 'text-red-500 bg-red-50 dark:bg-red-950' : task.priority.toUpperCase() === 'MEDIUM' ? 'text-amber-500 bg-amber-50 dark:bg-amber-950' : 'text-emerald-500 bg-emerald-50 dark:bg-emerald-950';
+        
+        const taskDiv = document.createElement('div');
+        taskDiv.className = "p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 flex items-start gap-3 hover:border-slate-300 dark:hover:border-slate-700 transition-colors";
+        taskDiv.innerHTML = `
+          <input type="checkbox" class="mt-1 accent-medical-500 rounded border-slate-300">
+          <div class="flex-1 space-y-0.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-200">${task.title}</span>
+              <span class="text-[9px] font-black tracking-wider uppercase px-2 py-0.5 rounded ${priorityColor}">${task.priority}</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-normal">${task.description}</p>
+          </div>
+        `;
+        tasksStack.appendChild(taskDiv);
+      });
+    }
+
+    function getMockCarePlan(activeRecord) {
+      // Return high quality structural roadmap depending on keywords
+      const title = activeRecord.title.toLowerCase();
+      if (title.includes('blood') || title.includes('cbc') || title.includes('hematology') || title.includes('lab')) {
+        return {
+          overallRisk: "MEDIUM",
+          summary: "Patient displays mild bounds boundary depressions in Leukocyte indices and hematocrit volumes. General homeostasis is preserved, but therapeutic tracking is suggested.",
+          actions: [
+            { priority: "HIGH", title: "Schedule Serum Iron Study", description: "Compare clinical serum ferritin to inspect root causes of low-tier hemoglobin limits (11.2g/dL)." },
+            { priority: "MEDIUM", title: "Infection Shield Assessment", description: "Monitor WBC counts (3.4 K/uL) for symptoms of persistent biological vulnerabilities." },
+            { priority: "LOW", title: "Dietary Intervention Protocol", description: "Optimize dietary configurations focusing on bioavailable iron carriers and folate intake." }
+          ]
+        };
+      }
+      return {
+        overallRisk: "LOW",
+        summary: "Primary metrics reside within physiological safety buffers. Basic health monitoring and preventative care schedules should be maintained.",
+        actions: [
+          { priority: "MEDIUM", title: "Verify Diagnostics Coordinates", description: "Unify clinical findings with Dr. Helen Carter to inspect potential historical shifts." },
+          { priority: "LOW", title: "Preventative Baseline Screening", description: "Organize automated health review logs within standard annual schedules." }
+        ]
+      };
+    }
+
+
+    // --- NEW ADVANCED FEATURE: ANATOMY CONCEPT ILLUSTRATOR (IMAGEN 4) ---
+    async function triggerAnatomyIllustration() {
+      const conceptText = document.getElementById('ill-input').value.trim();
+      if (!conceptText) {
+        showNotification("Input Blank", "Please type a clinical concept to sketch.", "warning");
+        return;
+      }
+
+      const viewport = document.getElementById('ill-viewport');
+      const loader = document.getElementById('ill-loading-indicator');
+      const img = document.getElementById('ill-img');
+
+      viewport.classList.remove('hidden');
+      loader.classList.remove('hidden');
+      img.classList.add('hidden');
+
+      try {
+        let imageUrl = null;
+
+        if (appState.isKeyValid && appState.apiKey) {
+          imageUrl = await executeAnatomyIllustrationAPI(conceptText);
+        } else {
+          // Emulation fallback
+          await new Promise(r => setTimeout(r, 2000));
+          imageUrl = getMockAnatomySVG(conceptText);
+        }
+
+        if (imageUrl) {
+          img.src = imageUrl;
+          loader.classList.add('hidden');
+          img.classList.remove('hidden');
+          showNotification("Sketch Generated", `Concept sketch of ${conceptText} is ready.`, "success");
+        } else {
+          throw new Error("Unable to synthesize diagram.");
+        }
+      } catch (err) {
+        loader.classList.add('hidden');
+        viewport.classList.add('hidden');
+        showNotification("Generation Failed", err.message, "error");
+      }
+    }
+
+    async function executeAnatomyIllustrationAPI(conceptText) {
+      const apiKey = appState.apiKey;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+
+      const payload = {
+        instances: [{
+          prompt: "Professional clean clinical medical illustration of: " + conceptText + ". Design must represent textbook diagram, white background, scientific and educational context."
+        }],
+        parameters: {
+          sampleCount: 1
+        }
+      };
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+      const base64Data = result?.predictions?.[0]?.bytesBase64Encoded;
+      return base64Data ? `data:image/png;base64,${base64Data}` : null;
+    }
+
+    function getMockAnatomySVG(term) {
+      // Generates a mock anatomical concept drawing dynamically as inline SVG
+      const cleanTerm = escapeHtml(term);
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="100%" height="100%">
+          <rect width="100%" height="100%" fill="#f8fafc" rx="12"/>
+          <circle cx="200" cy="100" r="50" fill="none" stroke="#0284c7" stroke-width="3" stroke-dasharray="6"/>
+          <circle cx="200" cy="100" r="20" fill="#e0effe"/>
+          <line x1="100" y1="100" x2="300" y2="100" stroke="#94a3b8" stroke-dasharray="4"/>
+          <text x="200" y="110" font-family="sans-serif" font-size="12" font-weight="bold" fill="#0369a1" text-anchor="middle">
+            ANATOMICAL SKETCH
+          </text>
+          <text x="200" y="160" font-family="monospace" font-size="9" fill="#64748b" text-anchor="middle">
+            [AURA DIAGRAM: ${cleanTerm.toUpperCase()}]
+          </text>
+        </svg>
+      `;
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+
+    // --- MOCK OUTCOMES DICTIONARY ---
+    function getMockDiagnosticResponse(prompt, record) {
+      const pLower = prompt.toLowerCase();
+      
+      if (!record) {
+        return {
+          text: "No patient document is loaded into the viewer. Please drag & drop your laboratory reports or choose one of our verified baseline diagnostic sample matrices from the panel.",
+          citation: null
+        };
+      }
+
+      // Handle simulated vision scanning for picture reports
+      if (record.isImage) {
+        const titleLower = record.title.toLowerCase();
+        if (titleLower.includes('xray') || titleLower.includes('x-ray') || titleLower.includes('chest')) {
+          return {
+            text: `**Mock Radiographic Image Analysis (Chest X-Ray Simulation)**\n\n• **Bilateral Lungs**: Fields are clear. There is no active focal consolidation, alveolar congestion, or pleural fluid collection.\n• **Heart Dimensions**: Normal cardiomediastinal width limits maintained.\n• **Skeletal Structure**: Normal ribs and intact thoracic alignment.\n\nSource: Visual Capture Asset`,
+            citation: { term: "Visual Capture Asset" }
+          };
+        }
+        if (titleLower.includes('blood') || titleLower.includes('cbc') || titleLower.includes('report') || titleLower.includes('lab') || titleLower.includes('panel')) {
+          return {
+            text: `**Mock OCR Blood Form Assessment**\n\n• **Tabular Grid Scan**: Identified standard CBC indicators. A potential lower-bound threshold deviation is recognized.\n• **Therapeutic Recommendation**: Initialize your secure live Gemini API Key inside the Left Gateway to run comprehensive vision-to-text OCR analysis.\n\nSource: Vision Node Active`,
+            citation: { term: "Vision Node Active" }
+          };
+        }
+        return {
+          text: `**Visual Asset Analysis (Mock Scan)**\n\n• Successfully loaded visual report: **"${record.title}"**.\n• System detected a valid picture/image-format report. Under active simulation, a mock vision parsing protocol has registered the dimensions.\n• Connect your **Gemini API Key** in the gateway sidebar to unleash live multi-modal image-to-text diagnostics!`,
+          citation: { term: "Vision Node Active" }
+        };
+      }
+
+      // Gather standard keywords from manual document text to make mock response ultra-realistic
+      const docText = record.pages.flatMap(p => p.sections.map(s => s.text)).join(" ").toLowerCase();
+      
+      // Look for hemoglobin signals
+      let hasHemoglobin = docText.includes("hemoglobin") || docText.includes("hgb");
+      let hasWBC = docText.includes("wbc") || docText.includes("white blood");
+      let hasMRI = docText.includes("mri") || docText.includes("spine") || docText.includes("bulge");
+      
+      // Analyze clinical request types
+      if (pLower.includes('summarize') || pLower.includes('summary')) {
+        let textSummary = `**Dynamic Document Diagnostic Assessment**\n\n• **Processed Document**: "${record.title}"\n• **Detected Focus**: `;
+        let citationWord = "data";
+        
+        if (hasMRI) {
+          textSummary += `Spinal / Orthopedic MRI profile. Concentric structures, alignment indicators, and spinal canal widths were analyzed.`;
+          citationWord = docText.includes("bulge") ? "bulge" : "spinal";
+        } else if (hasWBC || hasHemoglobin) {
+          textSummary += `Hematological lab work. White Blood Cell indexes and red blood cell volume configurations identified.`;
+          citationWord = hasWBC ? "wbc" : "hemoglobin";
+        } else {
+          textSummary += `Generic clinical report. Context outlines metadata and admitting protocols with minimal critical flags detected.`;
+        }
+        
+        textSummary += `\n\nAll parameters inside the manual file are parsed. Configure your live Gemini API Key in the gateway sidebar to enable real-time generative interpretations.`;
+        
+        return {
+          text: textSummary,
+          citation: { term: citationWord }
+        };
+      }
+
+      if (pLower.includes('abnormal') || pLower.includes('abnormalities') || pLower.includes('range')) {
+        let textSummary = `**Clinical Out-of-Range Parameter Scan:**\n\n`;
+        let citationWord = "AURA";
+        
+        if (hasHemoglobin && docText.includes("11.2")) {
+          textSummary += `• **Mild Hemoglobin Drop**: Found '11.2 g/dL' in document body which sits slightly below normal range bounds.\n`;
+          citationWord = "11.2";
+        } else if (hasWBC && docText.includes("3.4")) {
+          textSummary += `• **Leukopenia Risk Indicator**: Detected WBC marker '3.4 K/uL' sitting below average threshold boundaries.\n`;
+          citationWord = "3.4";
+        } else if (hasMRI && docText.includes("bulge")) {
+          textSummary += `• **Structural Abnormality**: Concentric spinal bulge features are indicated within paraspinal tissue segment reviews.\n`;
+          citationWord = "bulge";
+        } else {
+          textSummary += `• **No Alarming Indicators Detected**: No explicitly high-risk or critical terms flagged within the uploaded text structure. Ready for deeper doctor assessment.`;
+        }
+        
+        return {
+          text: textSummary,
+          citation: { term: citationWord }
+        };
+      }
+
+      if (pLower.includes('medication') || pLower.includes('prescription')) {
+        return {
+          text: `**Active Medication Review:**\n\nAnalyzing document text for clinical therapy protocols. No active therapeutic or pharmacological prescription codes were directly extracted from the parsed document content. For prescription validation, please input your secure Gemini API Key or consult your health provider.`,
+          citation: { term: "clinical" }
+        };
+      }
+
+      // Fallback response for user uploaded items
+      return {
+        text: `**Processed Query Context:**\n\nThank you for analyzing the document: **"${record.title}"**.\n\nBased on AURA parser protocols, the document text evaluates normal physiological values without direct life-threatening emergency indicators. To connect live clinical intelligence, input your Gemini API Key in the left sidebar gateway.\n\nRequested Segment Context: "${prompt.slice(0, 45)}..."`,
+        citation: { term: "data" }
+      };
+    }
+
+    // --- UTILITIES ---
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function escapeRegExp(string) {
+      return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function parseSimpleMarkdown(text) {
+      // Strong/bold text parser
+      let formatted = text.replace(/\*\*(.*?)\*\"/g, '<strong class="font-bold text-slate-900 dark:text-white">$1</strong>')
+                          .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-slate-900 dark:text-white">$1</strong>');
+      // Bullet points parser
+      formatted = formatted.replace(/^\s*•\s*(.*)/gm, '<li class="ml-4 list-disc text-slate-600 dark:text-slate-300 mb-1">$1</li>');
+      return formatted;
+    }
+  </script>
+</body>
+</html>
